@@ -1,0 +1,257 @@
+{
+  "schema_version": 1,
+  "kind": "mqhealth.snapshot",
+  "run": {
+    "id": "14a46a3757744b69ab8302b6f7db5de1",
+    "mode": "collect",
+    "started": "2026-12-20T07:41:15.145Z",
+    "finished": "2026-12-20T07:41:15.237Z",
+    "duration_s": 0.092,
+    "exit_code": 2
+  },
+  "collector": {
+    "name": "mqhealth",
+    "version": "0.1.0",
+    "host": "example-host",
+    "user": "example-user",
+    "python": "3.12.3"
+  },
+  "summary": {
+    "counts": {
+      "OK": 1,
+      "WARNING": 0,
+      "CRITICAL": 1,
+      "UNKNOWN": 0,
+      "INFO": 0
+    },
+    "worst_status": "CRITICAL",
+    "queue_managers_checked": 2,
+    "queue_managers_excluded": 0,
+    "audit_write_failures": 0
+  },
+  "installations": [
+    {
+      "name": "Installation1",
+      "path": "/opt/mqm",
+      "version": "9.4.0.17",
+      "level": "p940-017-251121",
+      "primary": null,
+      "data_path": "/mnt/mqm/data",
+      "sources": [
+        "dspmqver -i",
+        "dspmqver",
+        "dspmq -o all"
+      ],
+      "verified": true
+    }
+  ],
+  "queue_managers": [
+    {
+      "name": "QM1",
+      "installation": {
+        "name": "Installation1",
+        "path": "/opt/mqm",
+        "version": "9.4.0.17"
+      },
+      "facts": {
+        "qmgr_state": {
+          "collected": true,
+          "state": "Running",
+          "default": "yes",
+          "standby": "Permitted",
+          "failure_reason": null,
+          "failure_detail": null,
+          "command_id": "c0004"
+        }
+      },
+      "findings": [
+        {
+          "check": "qmgr.state",
+          "object": "QM1",
+          "status": "OK",
+          "reason": null,
+          "message": "queue manager is running",
+          "observed": {
+            "state": "Running",
+            "standby": "Permitted",
+            "default": "yes"
+          },
+          "expected": {
+            "state": "running"
+          },
+          "evidence": [
+            "c0004"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "QM2",
+      "installation": {
+        "name": "Installation1",
+        "path": "/opt/mqm",
+        "version": "9.4.0.17"
+      },
+      "facts": {
+        "qmgr_state": {
+          "collected": true,
+          "state": "Ended immediately",
+          "default": "no",
+          "standby": "Not applicable",
+          "failure_reason": null,
+          "failure_detail": null,
+          "command_id": "c0005"
+        }
+      },
+      "findings": [
+        {
+          "check": "qmgr.state",
+          "object": "QM2",
+          "status": "CRITICAL",
+          "reason": null,
+          "message": "queue manager is not running ('Ended immediately')",
+          "observed": {
+            "state": "Ended immediately",
+            "standby": "Not applicable",
+            "default": "no"
+          },
+          "expected": {
+            "state": "running"
+          },
+          "evidence": [
+            "c0005"
+          ]
+        }
+      ]
+    }
+  ],
+  "findings": [],
+  "commands": [
+    {
+      "id": "c0001",
+      "run_id": "14a46a3757744b69ab8302b6f7db5de1",
+      "started": "2026-12-20T07:41:15.145Z",
+      "tool": "dspmqver",
+      "exec_path": "/opt/mqm/bin/dspmqver",
+      "argv": [
+        "/opt/mqm/bin/dspmqver",
+        "-i"
+      ],
+      "installation_path": null,
+      "purpose": "list MQ installations",
+      "qmgr": null,
+      "timeout_s": 30.0,
+      "duration_s": 0.018,
+      "outcome": "OK",
+      "exit_code": 0,
+      "detail": null,
+      "stdout_bytes": 511,
+      "stderr_bytes": 0,
+      "stdout_sha256": "da6115f465e44ac19d69ffa0bf7182e13e76966df2f1c48d2e84ddf8b2e81f85",
+      "truncated": false,
+      "stdin": null
+    },
+    {
+      "id": "c0002",
+      "run_id": "14a46a3757744b69ab8302b6f7db5de1",
+      "started": "2026-12-20T07:41:15.164Z",
+      "tool": "dspmqver",
+      "exec_path": "/opt/mqm/bin/dspmqver",
+      "argv": [
+        "/opt/mqm/bin/dspmqver"
+      ],
+      "installation_path": "/opt/mqm",
+      "purpose": "installation detail",
+      "qmgr": null,
+      "timeout_s": 30.0,
+      "duration_s": 0.018,
+      "outcome": "OK",
+      "exit_code": 0,
+      "detail": null,
+      "stdout_bytes": 511,
+      "stderr_bytes": 0,
+      "stdout_sha256": "da6115f465e44ac19d69ffa0bf7182e13e76966df2f1c48d2e84ddf8b2e81f85",
+      "truncated": false,
+      "stdin": null
+    },
+    {
+      "id": "c0003",
+      "run_id": "14a46a3757744b69ab8302b6f7db5de1",
+      "started": "2026-12-20T07:41:15.182Z",
+      "tool": "dspmq",
+      "exec_path": "/opt/mqm/bin/dspmq",
+      "argv": [
+        "/opt/mqm/bin/dspmq",
+        "-o",
+        "all"
+      ],
+      "installation_path": null,
+      "purpose": "list queue managers",
+      "qmgr": null,
+      "timeout_s": 30.0,
+      "duration_s": 0.018,
+      "outcome": "OK",
+      "exit_code": 0,
+      "detail": null,
+      "stdout_bytes": 500,
+      "stderr_bytes": 0,
+      "stdout_sha256": "caa7bcb1e0844b4f748bd6ffb2e57a728178b8654b237a64f1988c2f43697c30",
+      "truncated": false,
+      "stdin": null
+    },
+    {
+      "id": "c0004",
+      "run_id": "14a46a3757744b69ab8302b6f7db5de1",
+      "started": "2026-12-20T07:41:15.201Z",
+      "tool": "dspmq",
+      "exec_path": "/opt/mqm/bin/dspmq",
+      "argv": [
+        "/opt/mqm/bin/dspmq",
+        "-m",
+        "QM1",
+        "-o",
+        "all"
+      ],
+      "installation_path": "/opt/mqm",
+      "purpose": "queue manager state",
+      "qmgr": "QM1",
+      "timeout_s": 30.0,
+      "duration_s": 0.018,
+      "outcome": "OK",
+      "exit_code": 0,
+      "detail": null,
+      "stdout_bytes": 243,
+      "stderr_bytes": 0,
+      "stdout_sha256": "11ea52e0a942961b2cce67adba58405aaab8269b9bf7fe9496496f2c0d347c01",
+      "truncated": false,
+      "stdin": null
+    },
+    {
+      "id": "c0005",
+      "run_id": "14a46a3757744b69ab8302b6f7db5de1",
+      "started": "2026-12-20T07:41:15.219Z",
+      "tool": "dspmq",
+      "exec_path": "/opt/mqm/bin/dspmq",
+      "argv": [
+        "/opt/mqm/bin/dspmq",
+        "-m",
+        "QM2",
+        "-o",
+        "all"
+      ],
+      "installation_path": "/opt/mqm",
+      "purpose": "queue manager state",
+      "qmgr": "QM2",
+      "timeout_s": 30.0,
+      "duration_s": 0.018,
+      "outcome": "OK",
+      "exit_code": 0,
+      "detail": null,
+      "stdout_bytes": 257,
+      "stderr_bytes": 0,
+      "stdout_sha256": "5762ebbbfcedb0d1487b0a7ca02a854bca7df6c189e5d3c4f638eeb9420d0534",
+      "truncated": false,
+      "stdin": null
+    }
+  ]
+}

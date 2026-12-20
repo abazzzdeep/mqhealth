@@ -1,0 +1,1 @@
+QMNAME(QM2)                                               STATUS(Ended immediately) DEFAULT(no) STANDBY(Not applicable) INSTNAME(Installation1) INSTPATH(/opt/mqm) INSTVER(9.4.0.17) ROLE(Not configured) INSTANCE() INSYNC() QUORUM()

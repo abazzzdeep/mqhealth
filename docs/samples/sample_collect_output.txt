@@ -1,0 +1,7 @@
+mqhealth collect  run=14a46a3757744b69ab8302b6f7db5de1  host=example-host
+Queue managers checked: 2   excluded: 0
+Findings: OK=1  CRITICAL=1
+  [OK      ] QM1: queue manager is running
+  [CRITICAL] QM2: queue manager is not running ('Ended immediately')
+Snapshot: /var/tmp/mqhealth/snapshots/snapshot_example-host_<UTC-time>_<run>.json
+

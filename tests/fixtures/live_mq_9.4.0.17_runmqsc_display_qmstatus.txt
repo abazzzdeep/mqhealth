@@ -1,0 +1,11 @@
+5724-H72 (C) Copyright IBM Corp. 1994, 2025.
+Starting MQSC for queue manager QM1.
+
+
+     1 : DISPLAY QMSTATUS
+AMQ8705I: Display Queue Manager Status Details.
+   QMNAME(QM1)                             TYPE(QMGR)
+   STATUS(RUNNING)
+One MQSC command read.
+No commands have a syntax error.
+All valid MQSC commands were processed.

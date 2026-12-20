@@ -1,0 +1,25 @@
+mqhealth preflight (tool 0.1.0)
+Account: example-user (uid 1001)  root=False  member of 'mqm': False
+
+Installations: 1
+  - Installation1  /opt/mqm  version 9.4.0.17  [dspmq=ok, dspmqver=ok, runmqsc=ok]
+
+Queue managers: 2 (excluded by config: 0)
+  - QM1  state=Running  [OK]  mqsc=ok
+  - QM2  state=Ended immediately  [CRITICAL]  mqsc=skipped
+
+Checks:
+  qmgr.state           available
+  queue.depth          not_implemented  (MQSC access: ok)
+  channel.status       not_implemented  (MQSC access: ok)
+  xmitq.depth          not_implemented  (MQSC access: ok)
+  listener.status      not_implemented  (MQSC access: ok)
+  filesystem.usage     not_implemented
+  errorlog.recent      not_implemented
+  certificate.expiry   not_implemented
+
+System error directories:
+  /mnt/mqm/data/errors  readable=False
+
+Result: ready
+

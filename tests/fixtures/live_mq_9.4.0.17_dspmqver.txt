@@ -1,0 +1,16 @@
+Name:        IBM MQ
+Version:     9.4.0.17
+Level:       p940-017-251121
+BuildType:   IKAP - (Production)
+Platform:    IBM MQ for Linux (x86-64 platform)
+Mode:        64-bit
+O/S:         Linux 6.18.58.1-microsoft-standard-WSL2
+O/S Details: Red Hat Enterprise Linux 9.7 (Plow)
+InstName:    Installation1
+InstDesc:    IBM MQ V9.4.0.17 (Unzipped)
+Primary:     N/A
+InstPath:    /opt/mqm
+DataPath:    /mnt/mqm/data
+MaxCmdLevel: 940
+LicenseType: Developer
+ReleaseType: Long Term Support (LTS)

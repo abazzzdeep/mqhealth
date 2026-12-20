@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.pyz
+dist/
+build/
+*.egg-info/
+var/
+local*.json
