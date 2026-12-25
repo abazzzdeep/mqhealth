@@ -27,6 +27,8 @@ def classify_failure(result, allowlist=None):
         return Reason.PERMISSION_DENIED, result.detail or "permission denied"
     if out == Outcome.NOT_FOUND:
         return Reason.MQ_NOT_FOUND, result.detail or "executable not found"
+    if out == Outcome.OUTPUT_TRUNCATED:
+        return Reason.OUTPUT_TRUNCATED, result.detail or "command output exceeded the configured limit"
     if out == Outcome.OS_ERROR:
         return Reason.COMMAND_FAILED, result.detail or "operating system error"
     # NONZERO_EXIT
@@ -41,4 +43,8 @@ def classify_failure(result, allowlist=None):
         detail += ": " + snippet
     if _PERMISSION_RE.search(text):
         return Reason.PERMISSION_DENIED, detail
+    # AMQ8146E = queue manager not available (reported with rc=20 by runmqsc against a stopped
+    # queue manager; message id and rc supplied from your capture, fixture review pending).
+    if result.tool == "runmqsc" and "AMQ8146E" in text:
+        return Reason.QMGR_NOT_AVAILABLE, detail
     return Reason.COMMAND_FAILED, detail

@@ -1,29 +1,34 @@
 {
   "_comment": "Copy to /etc/mqhealth/mqhealth.json (or any absolute path) and edit. Keys starting with '_' are ignored. All paths must be absolute.",
   "schema_version": 1,
-
   "mq": {
     "_comment": "Optional hints for finding the first MQ utility. Leave empty to rely on MQ_INSTALLATION_PATH / PATH. Each entry may be an installation path or a bin directory.",
     "bootstrap_paths": [],
     "use_env_installation_path": true,
     "use_path_lookup": true,
-    "env_passthrough": ["PATH", "HOME", "USER", "LOGNAME", "TMPDIR", "LD_LIBRARY_PATH"],
+    "env_passthrough": [
+      "PATH",
+      "HOME",
+      "USER",
+      "LOGNAME",
+      "TMPDIR",
+      "LD_LIBRARY_PATH"
+    ],
     "extra_env": {},
     "admin_group": "mqm"
   },
-
   "discovery": {
     "queue_managers": {
-      "include": ["*"],
+      "include": [
+        "*"
+      ],
       "exclude": []
     }
   },
-
   "queue_managers": {
     "_comment": "Per-queue-manager (or wildcard) expectations. expected_state: running (default) | stopped | any",
     "overrides": {}
   },
-
   "checks": {
     "qmgr_state": {
       "enabled": true,
@@ -31,18 +36,16 @@
       "severity": {}
     }
   },
-
   "runner": {
     "default_timeout_s": 30,
     "timeouts_s": {},
-    "max_output_bytes": 1048576
+    "max_output_bytes": 1048576,
+    "max_output_bytes_by_tool": {}
   },
-
   "output": {
     "snapshot_dir": "/var/tmp/mqhealth/snapshots",
     "file_mode": "0600"
   },
-
   "logging": {
     "level": "INFO",
     "format": "json",
@@ -51,9 +54,19 @@
     "max_bytes": 10485760,
     "backup_count": 5
   },
-
   "audit": {
     "file": "/var/tmp/mqhealth/log/mqhealth-audit.jsonl",
     "store_output": false
+  },
+  "state": {
+    "_comment": "Optional. Dedicated application-owned directory on LOCAL disk, never under an MQ data path. Enables the run lock (a second run exits 75).",
+    "dir": null,
+    "forbidden_roots": []
+  },
+  "files": {
+    "_comment": "Read-only roots for file-based modules; the MQ DataPath is added automatically at runtime.",
+    "extra_roots": [],
+    "read_timeout_s": 10,
+    "max_read_bytes": 1048576
   }
 }

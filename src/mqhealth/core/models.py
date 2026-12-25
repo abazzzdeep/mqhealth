@@ -25,6 +25,12 @@ class Reason(str, Enum):
     STATUS_NOT_AVAILABLE = "STATUS_NOT_AVAILABLE"
     UNEXPECTED_VALUE = "UNEXPECTED_VALUE"
     INTERNAL_ERROR = "INTERNAL_ERROR"
+    # --- added in 0.2.0.dev0 (M0) ---
+    OUTPUT_TRUNCATED = "OUTPUT_TRUNCATED"        # command output exceeded the configured cap
+    INCOMPLETE_OUTPUT = "INCOMPLETE_OUTPUT"      # MQSC completion trailer missing or count mismatch
+    MQSC_ERROR = "MQSC_ERROR"                    # MQ rejected the command (message id kept)
+    QMGR_NOT_AVAILABLE = "QMGR_NOT_AVAILABLE"    # e.g. runmqsc against a stopped queue manager
+    STATE_UNAVAILABLE = "STATE_UNAVAILABLE"      # state missing-after-init, corrupt or unreadable
 
 
 _WORST_FIRST = [Status.CRITICAL, Status.UNKNOWN, Status.WARNING, Status.OK, Status.INFO]

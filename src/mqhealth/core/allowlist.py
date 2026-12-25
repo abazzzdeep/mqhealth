@@ -4,11 +4,17 @@ Nothing is executed unless (a) the tool name is listed here, (b) every
 argument passes that tool's validator and (c) any stdin passes validation.
 Anything else raises CommandNotAllowed *before* a process is created.
 
-Phase 1 permits:
+Permitted:
   dspmq     status/listing flags only (-m, -o <view>, -s, -x, -n)
   dspmqver  version/installation display only (-i, -a, -f N, -p N)
   runmqsc   exactly one queue manager name, with stdin made only of
             single-line DISPLAY statements (no ';' chaining, no continuations)
+            for an explicitly approved object type (ALLOWED_MQSC_OBJECTS, a code
+            constant that configuration cannot widen)
+  df        (0.2.0.dev0) exactly: -P -k <abs path>  or  -P -i <abs path>
+
+NOT permitted (tested): runmqakm in any form. It is only introduced when stash-file
+access has been separately reviewed and approved.
 
 The tool name is a bare file name, never a path; the runner derives the
 directory from a discovered installation, so a caller cannot smuggle in an
@@ -31,6 +37,15 @@ _DIGITS_RE = re.compile(r"^[0-9]{1,6}$")
 # One statement per line, starting with DISPLAY/DIS followed by an object keyword.
 _MQSC_STATEMENT_RE = re.compile(r"^(DISPLAY|DIS)\s+[A-Za-z]+([\s(].*)?$", re.IGNORECASE)
 _PRINTABLE_RE = re.compile(r"^[\x20-\x7e]*$")
+# Full keywords only (abbreviations such as DIS Q / DIS CHS are rejected): one spelling per object.
+ALLOWED_MQSC_OBJECTS = frozenset([
+    "QMGR", "QMSTATUS", "QLOCAL", "QUEUE", "QSTATUS",
+    "CHANNEL", "CHSTATUS", "LISTENER", "LSSTATUS", "CLUSQMGR",
+])
+_MQSC_OBJECT_RE = re.compile(r"^(?:DISPLAY|DIS)\s+([A-Za-z]+)", re.IGNORECASE)
+_TYPE_PARAM_RE = re.compile(r"\bTYPE\s*\(", re.IGNORECASE)   # e.g. QSTATUS TYPE(HANDLE): heavy output
+_DF_PATH_RE = re.compile(r"^/[A-Za-z0-9._/@%+=:,-]*$")
+DF_MAX_PATH = 4096
 MQSC_MAX_LINES = 100
 MQSC_MAX_LINE_LENGTH = 2000
 
@@ -57,6 +72,11 @@ def validate_mqsc(text):
             raise CommandNotAllowed("runmqsc: multiple statements on one line are not permitted")
         if not _MQSC_STATEMENT_RE.match(body):
             raise CommandNotAllowed("runmqsc: only DISPLAY statements are permitted (got %r)" % line[:60])
+        obj = _MQSC_OBJECT_RE.match(body).group(1).upper()
+        if obj not in ALLOWED_MQSC_OBJECTS:
+            raise CommandNotAllowed("runmqsc: DISPLAY %s is not an approved object type" % obj[:30])
+        if obj == "QSTATUS" and _TYPE_PARAM_RE.search(body):
+            raise CommandNotAllowed("runmqsc: QSTATUS TYPE(...) is not permitted")
 
 
 def _validate_dspmq(args, stdin_text):
@@ -101,6 +121,24 @@ def _validate_runmqsc(args, stdin_text):
     validate_mqsc(stdin_text)
 
 
+def validate_df_path(path):
+    """Strict absolute-path check for df: no traversal, whitespace, control chars or leading '-'."""
+    if not isinstance(path, str) or not path or len(path) > DF_MAX_PATH:
+        raise CommandNotAllowed("df: path missing or too long")
+    if not _DF_PATH_RE.match(path):
+        raise CommandNotAllowed("df: path must be absolute and use only [A-Za-z0-9._/@%+=:,-]")
+    if any(seg == ".." for seg in path.split("/")):
+        raise CommandNotAllowed("df: path must not contain '..'")
+
+
+def _validate_df(args, stdin_text):
+    if stdin_text is not None:
+        _reject("df", "stdin is not permitted")
+    if len(args) != 3 or args[0] != "-P" or args[1] not in ("-k", "-i"):
+        _reject("df", "only '-P -k <path>' or '-P -i <path>' is permitted")
+    validate_df_path(args[2])
+
+
 class ToolPolicy(object):
     def __init__(self, name, validator, ok_exit_codes, exit_code_reasons=None):
         self.name = name
@@ -116,7 +154,12 @@ def default_policies():
         "dspmq": ToolPolicy("dspmq", _validate_dspmq, (0, 5),
                             {58: Reason.INSTALLATION_MISMATCH}),
         "dspmqver": ToolPolicy("dspmqver", _validate_dspmqver, (0,)),
-        "runmqsc": ToolPolicy("runmqsc", _validate_runmqsc, (0,)),
+        # runmqsc: 0 = all commands processed; 10 = completed but at least one MQSC command
+        # failed (e.g. object not found) - the output is still parsed per command. Other codes
+        # (e.g. 20 for an unavailable queue manager) are failures. Codes supplied from your
+        # 9.4.0.17 capture; fixture review pending.
+        "runmqsc": ToolPolicy("runmqsc", _validate_runmqsc, (0, 10)),
+        "df": ToolPolicy("df", _validate_df, (0,)),
     }
 
 

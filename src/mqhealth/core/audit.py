@@ -28,6 +28,7 @@ class AuditLog(object):
         self.write_failures = 0
         self._counter = 0
         self._records = []
+        self._file_records = []
         if path:
             self._check_writable()
 
@@ -48,6 +49,28 @@ class AuditLog(object):
     @property
     def records(self):
         return list(self._records)
+
+    @property
+    def file_records(self):
+        return list(self._file_records)
+
+    def record_file_access(self, entry):
+        """Audit a read-only file access (path, offset, bytes, outcome - never content)."""
+        entry = dict(entry)
+        entry["kind"] = "file_access"
+        entry["run_id"] = self.run_id
+        self._file_records.append(entry)
+        if not self.path:
+            return
+        try:
+            fd = os.open(self.path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+            try:
+                os.write(fd, (json.dumps(entry, sort_keys=True) + "\n").encode("utf-8"))
+            finally:
+                os.close(fd)
+        except OSError as exc:
+            self.write_failures += 1
+            log.error("audit_write_failed", extra={"ctx": {"path": self.path, "error": str(exc)}})
 
     def record(self, entry, stdout="", stderr=""):
         self._records.append(entry)

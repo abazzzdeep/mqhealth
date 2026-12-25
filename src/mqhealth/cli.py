@@ -7,7 +7,8 @@ Exit codes
     collect:    0 all OK/INFO, 1 WARNING, 2 CRITICAL, 3 UNKNOWN (no CRITICAL)
     preflight:  0 ready, 1 limited, 3 nothing usable
     discover:   0 ok, 3 problems or nothing found
-    any:        64 configuration/usage error, 70 internal error
+    any:        64 configuration/usage error, 70 internal error,
+                75 another run holds the state-directory lock (nothing was collected)
 """
 
 import argparse

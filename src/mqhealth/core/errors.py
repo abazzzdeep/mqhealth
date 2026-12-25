@@ -25,3 +25,16 @@ class CommandNotAllowed(MqHealthError):
 
 class SnapshotWriteError(MqHealthError):
     pass
+
+
+class LockHeld(MqHealthError):
+    """Another mqhealth run holds the state-directory lock; this run does nothing."""
+    exit_code = 75  # EX_TEMPFAIL
+
+
+class StateError(MqHealthError):
+    """The state directory is unsafe or unusable (configuration/deployment problem)."""
+
+
+class PathNotAllowed(MqHealthError):
+    """A file path outside the permitted read roots was requested (programming/config error)."""

@@ -1,6 +1,8 @@
-# mqhealth - read-only IBM MQ health monitoring (Phase 1: foundation and preflight)
+# mqhealth - read-only IBM MQ health monitoring (0.2.0.dev0 = Phase 1 baseline v0.1.0 + M0 foundation)
 
-Status: **Phase 1**. Implemented and unit-tested against *mocked* MQ commands.
+Status: **0.2.0.dev0 (M0, in review)** on top of the frozen **Phase 1 v0.1.0** baseline (git tag `phase1-v0.1.0`). See `CHANGELOG.md`,
+`docs/PHASE1_HANDOVER.md` and `docs/M0_HANDOVER.md`. M0 adds no new checks: it is the foundation for M1 and later.
+Phase 1 behaviour was validated live; M0 additions are unit-tested only until the live smoke test in `docs/M0_HANDOVER.md` is done.
 **Not yet run against a live IBM MQ queue manager.** See `docs/ASSUMPTIONS.md`.
 
 What it does today
@@ -87,3 +89,12 @@ The fixtures follow IBM's documented output formats; they were not captured from
     src/mqhealth/collectors  facts only        src/mqhealth/evaluation  facts -> findings
     src/mqhealth/preflight   availability      src/mqhealth/snapshot    JSON build + atomic write
     src/mqhealth/report      terminal text     src/mqhealth/app.py, cli.py
+
+
+## M0 additions (0.2.0.dev0)
+- Optional state directory: set `state.dir` to an **absolute, local, application-owned** path (never under an MQ data path). It enables a run lock:
+  a second concurrent run exits with code **75** and collects nothing. The directory must be mode 0700 and owned by the run-as user.
+- New optional config: `state.dir`, `state.forbidden_roots`, `files.extra_roots`, `files.read_timeout_s`, `files.max_read_bytes`, `runner.max_output_bytes_by_tool`.
+- Command output that exceeds the cap is a failure (`OUTPUT_TRUNCATED`, check UNKNOWN), never treated as complete.
+- Verify the frozen baseline: `python3 scripts/check_frozen_scope.py` (changed Phase 1 files must all be listed in `docs/M0_APPROVED_CHANGES.txt`).
+- Full test run: `PYTHONPATH=src python3 -m unittest discover -s tests -t . -v`

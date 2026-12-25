@@ -1,0 +1,59 @@
+{
+  "_comment": "Copy to /etc/mqhealth/mqhealth.json (or any absolute path) and edit. Keys starting with '_' are ignored. All paths must be absolute.",
+  "schema_version": 1,
+
+  "mq": {
+    "_comment": "Optional hints for finding the first MQ utility. Leave empty to rely on MQ_INSTALLATION_PATH / PATH. Each entry may be an installation path or a bin directory.",
+    "bootstrap_paths": [],
+    "use_env_installation_path": true,
+    "use_path_lookup": true,
+    "env_passthrough": ["PATH", "HOME", "USER", "LOGNAME", "TMPDIR", "LD_LIBRARY_PATH"],
+    "extra_env": {},
+    "admin_group": "mqm"
+  },
+
+  "discovery": {
+    "queue_managers": {
+      "include": ["*"],
+      "exclude": []
+    }
+  },
+
+  "queue_managers": {
+    "_comment": "Per-queue-manager (or wildcard) expectations. expected_state: running (default) | stopped | any",
+    "overrides": {}
+  },
+
+  "checks": {
+    "qmgr_state": {
+      "enabled": true,
+      "_comment": "Optional per-state status override, e.g. {\"Ended normally\": \"WARNING\"}",
+      "severity": {}
+    }
+  },
+
+  "runner": {
+    "default_timeout_s": 30,
+    "timeouts_s": {},
+    "max_output_bytes": 1048576
+  },
+
+  "output": {
+    "snapshot_dir": "/var/tmp/mqhealth/snapshots",
+    "file_mode": "0600"
+  },
+
+  "logging": {
+    "level": "INFO",
+    "format": "json",
+    "console": true,
+    "file": "/var/tmp/mqhealth/log/mqhealth.log",
+    "max_bytes": 10485760,
+    "backup_count": 5
+  },
+
+  "audit": {
+    "file": "/var/tmp/mqhealth/log/mqhealth-audit.jsonl",
+    "store_output": false
+  }
+}

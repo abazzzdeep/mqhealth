@@ -63,6 +63,16 @@ _SPEC = {
         "default_timeout_s": _F("number_pos", 30),
         "timeouts_s": _F("timeout_map", {}),
         "max_output_bytes": _F("int_pos", 1048576),
+        "max_output_bytes_by_tool": _F("bytes_map", {}),
+    },
+    "state": {
+        "dir": _F("abs_path_or_null", None),             # application-owned state directory
+        "forbidden_roots": _F("abs_path_list", []),      # extra locations that must never hold state
+    },
+    "files": {
+        "extra_roots": _F("abs_path_list", []),          # additional read-only roots (DataPath is added at runtime)
+        "read_timeout_s": _F("number_pos", 10),
+        "max_read_bytes": _F("int_pos", 1048576),
     },
     "output": {
         "snapshot_dir": _F("abs_path_or_null", None),
@@ -142,6 +152,11 @@ def _check(kind, v):
             isinstance(k, str) and isinstance(x, (int, float)) and not isinstance(x, bool) and x > 0
             for k, x in v.items())
         return (None, v) if ok else ("must map tool names to positive numbers", v)
+    if kind == "bytes_map":
+        ok = isinstance(v, dict) and all(
+            isinstance(k, str) and isinstance(x, int) and not isinstance(x, bool) and x > 0
+            for k, x in v.items())
+        return (None, v) if ok else ("must map tool names to positive integers (bytes)", v)
     if kind == "severity_map":
         if not isinstance(v, dict):
             return "must map queue manager states to statuses", v
@@ -223,10 +238,13 @@ class Config(object):
         self.output = _to_ns(data["output"], _SPEC["output"])
         self.logging = _to_ns(data["logging"], _SPEC["logging"])
         self.audit = _to_ns(data["audit"], _SPEC["audit"])
+        self.state = _to_ns(data["state"], _SPEC["state"])
+        self.files = _to_ns(data["files"], _SPEC["files"])
         # Plain dicts keep arbitrary keys (queue manager names) intact.
         self.qm_overrides = data["queue_managers"]["overrides"]
         self.qmgr_state_severity = data["checks"]["qmgr_state"]["severity"]
         self.timeouts_s = data["runner"]["timeouts_s"]
+        self.max_output_bytes_by_tool = data["runner"]["max_output_bytes_by_tool"]
 
     def expected_state_for(self, qm_name):
         """Exact name match wins; otherwise the first matching wildcard pattern."""

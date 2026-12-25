@@ -6,7 +6,8 @@ Guarantees:
   * every call has a timeout; on expiry the whole process group is killed
   * the environment is built from an explicit pass-through list
   * every call (and every rejection) is written to the audit trail
-  * output size is capped
+  * output size is capped while it is read (memory is bounded); exceeding the cap
+    kills the process group and yields Outcome.OUTPUT_TRUNCATED, which is never ok
   * the runner never interprets output; a missing executable, a permission
     error, a timeout and a non-zero exit are distinct outcomes
 """
@@ -14,8 +15,10 @@ Guarantees:
 import hashlib
 import logging
 import os
+import selectors
 import signal
 import subprocess
+import threading
 import time
 from enum import Enum
 
@@ -34,11 +37,12 @@ class Outcome(str, Enum):
     PERMISSION_DENIED = "PERMISSION_DENIED"
     NOT_FOUND = "NOT_FOUND"
     OS_ERROR = "OS_ERROR"
+    OUTPUT_TRUNCATED = "OUTPUT_TRUNCATED"   # added in 0.2.0.dev0: output exceeded the cap
 
 
 class CommandRequest(object):
     def __init__(self, tool, args=None, installation_path=None, stdin_text=None,
-                 timeout_s=None, purpose="", qmgr=None):
+                 timeout_s=None, purpose="", qmgr=None, max_output_bytes=None):
         self.tool = tool
         self.args = list(args or [])
         self.installation_path = installation_path
@@ -46,6 +50,7 @@ class CommandRequest(object):
         self.timeout_s = timeout_s
         self.purpose = purpose
         self.qmgr = qmgr
+        self.max_output_bytes = max_output_bytes   # per-request override of the output cap
 
 
 class CommandResult(object):
@@ -76,6 +81,63 @@ def _sha256(text):
 
 def _is_executable_file(path):
     return os.path.isfile(path) and os.access(path, os.X_OK)
+
+
+def _feed_stdin(pipe, data):
+    try:
+        pipe.write(data)
+        pipe.flush()
+    except (BrokenPipeError, OSError, ValueError):
+        pass
+    finally:
+        try:
+            pipe.close()
+        except (OSError, ValueError):
+            pass
+
+
+def _read_bounded(proc, stdin_bytes, timeout, cap):
+    """Read stdout/stderr incrementally with a hard per-stream cap and an overall deadline.
+
+    Returns (stdout_bytes, stderr_bytes, timed_out, truncated). Memory use is bounded by
+    2 * cap plus one read chunk, however much the command writes.
+    """
+    out, err = bytearray(), bytearray()
+    timed_out = truncated = False
+    deadline = time.monotonic() + timeout
+    sel = selectors.DefaultSelector()
+    for stream, buf in ((proc.stdout, out), (proc.stderr, err)):
+        os.set_blocking(stream.fileno(), False)
+        sel.register(stream, selectors.EVENT_READ, buf)
+    if stdin_bytes is not None:
+        threading.Thread(target=_feed_stdin, args=(proc.stdin, stdin_bytes), daemon=True).start()
+    open_streams = 2
+    try:
+        while open_streams and not truncated:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                timed_out = True
+                break
+            for key, _ in sel.select(timeout=min(remaining, 0.5)):
+                try:
+                    chunk = os.read(key.fd, 65536)
+                except BlockingIOError:
+                    continue
+                except OSError:
+                    chunk = b""
+                if not chunk:
+                    sel.unregister(key.fileobj)
+                    open_streams -= 1
+                    continue
+                room = cap - len(key.data)
+                if len(chunk) > room:
+                    key.data.extend(chunk[:max(room, 0)])
+                    truncated = True
+                    break
+                key.data.extend(chunk)
+    finally:
+        sel.close()
+    return bytes(out), bytes(err), timed_out, truncated
 
 
 class CommandRunner(object):
@@ -141,6 +203,12 @@ class CommandRunner(object):
             env["MQ_INSTALLATION_PATH"] = request.installation_path
         return env
 
+    def _cap_for(self, request):
+        if request.max_output_bytes:
+            return int(request.max_output_bytes)
+        by_tool = getattr(self._cfg, "max_output_bytes_by_tool", {}) or {}
+        return int(by_tool.get(request.tool, self._cfg.max_output_bytes))
+
     def _timeout_for(self, request):
         if request.timeout_s:
             return float(request.timeout_s)
@@ -186,24 +254,36 @@ class CommandRunner(object):
             except OSError as exc:
                 outcome, detail = Outcome.OS_ERROR, str(exc)
             else:
-                try:
-                    out_b, err_b = proc.communicate(input=stdin_bytes, timeout=timeout)
-                except subprocess.TimeoutExpired:
+                cap = self._cap_for(request)
+                out_b, err_b, timed_out, over_cap = _read_bounded(proc, stdin_bytes, timeout, cap)
+                if timed_out or over_cap:
                     self._kill_group(proc)
-                    try:
-                        out_b, err_b = proc.communicate(timeout=_KILL_GRACE_S)
-                    except Exception:  # noqa: BLE001 - best effort drain after kill
-                        out_b, err_b = b"", b""
-                    outcome, detail = Outcome.TIMEOUT, "timed out after %.1fs" % timeout
-                    exit_code = proc.returncode
                 else:
-                    exit_code = proc.returncode
-                    outcome = Outcome.OK if exit_code in policy.ok_exit_codes else Outcome.NONZERO_EXIT
-                cap = int(self._cfg.max_output_bytes)
-                if len(out_b) > cap or len(err_b) > cap:
+                    remaining = max(0.5, timeout - (time.monotonic() - started))
+                    try:
+                        proc.wait(timeout=remaining)
+                    except subprocess.TimeoutExpired:
+                        timed_out = True
+                        self._kill_group(proc)
+                try:
+                    proc.wait(timeout=_KILL_GRACE_S)
+                except subprocess.TimeoutExpired:  # pragma: no cover - process refuses to die
+                    pass
+                for stream in (proc.stdout, proc.stderr):
+                    try:
+                        stream.close()
+                    except OSError:
+                        pass
+                exit_code = proc.returncode
+                if timed_out:
+                    outcome, detail = Outcome.TIMEOUT, "timed out after %.1fs" % timeout
+                elif over_cap:
                     truncated = True
-                stdout = out_b[:cap].decode("utf-8", errors="replace")
-                stderr = err_b[:cap].decode("utf-8", errors="replace")
+                    outcome, detail = Outcome.OUTPUT_TRUNCATED, "output exceeded %d bytes and was cut off" % cap
+                else:
+                    outcome = Outcome.OK if exit_code in policy.ok_exit_codes else Outcome.NONZERO_EXIT
+                stdout = out_b.decode("utf-8", errors="replace")
+                stderr = err_b.decode("utf-8", errors="replace")
 
         duration = time.monotonic() - started
         self._audit.record({

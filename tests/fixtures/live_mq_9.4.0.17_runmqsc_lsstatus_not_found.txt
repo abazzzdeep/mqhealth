@@ -1,0 +1,6 @@
+DISPLAY LSSTATUS(NO.SUCH.LISTENER)
+
+AMQ8147E: IBM MQ object NO.SUCH.LISTENER not found.
+One MQSC command read.
+No commands have a syntax error.
+One valid MQSC command could not be processed.

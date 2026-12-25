@@ -1,0 +1,19 @@
+# Frozen Phase 1 files that M0 is approved to modify (M0_IMPLEMENTATION_PLAN.md section 2.1, approved 2026-12-20).
+# Any other changed file that is listed in docs/PHASE1_MANIFEST.sha256 is a scope violation.
+pyproject.toml
+README.md
+CHANGELOG.md
+config/mqhealth.example.json
+src/mqhealth/__init__.py
+src/mqhealth/app.py
+src/mqhealth/cli.py
+src/mqhealth/core/allowlist.py
+src/mqhealth/core/audit.py
+src/mqhealth/core/config.py
+src/mqhealth/core/errors.py
+src/mqhealth/core/failures.py
+src/mqhealth/core/models.py
+src/mqhealth/core/runner.py
+src/mqhealth/preflight/preflight.py
+src/mqhealth/report/console.py
+src/mqhealth/snapshot/builder.py

@@ -39,6 +39,13 @@ def format_preflight(report):
         L.append("System error directories:")
         for d in report["system_error_dirs"]:
             L.append("  %s  readable=%s" % (d["path"], d["readable"]))
+    st = report.get("state")
+    if st and st.get("configured"):
+        L.append("")
+        L.append("State directory: exists=%s ok=%s lock_available=%s" % (
+            st.get("exists"), st.get("directory_ok"), st.get("lock_available")))
+        for p in st.get("problems", []):
+            L.append("  problem: %s" % p)
     if report["issues"]:
         L.append("")
         L.append("Issues:")

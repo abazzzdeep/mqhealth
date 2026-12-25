@@ -15,6 +15,7 @@ from mqhealth.collectors.qmgr_state import collect_qmgr_state
 from mqhealth.core.failures import classify_failure
 from mqhealth.core.models import Reason, Status
 from mqhealth.core.runner import CommandRequest
+from mqhealth.core.state import StateStore
 from mqhealth.discovery.environment import discover_environment
 from mqhealth.evaluation.qmgr_state import RUNNING, _norm, evaluate_qmgr_state
 
@@ -74,6 +75,20 @@ def _mqsc_probe(runner, qm, allowlist):
                 "detail": "runmqsc exited normally but returned no queue manager status", "command_id": res.id}
     reason, detail = classify_failure(res, allowlist)
     return {"attempted": True, "status": "failed", "reason": reason.value, "detail": detail, "command_id": res.id}
+
+
+def _state_block(config, data_paths):
+    """Readiness of the optional state directory. Creates nothing except the lock file in an existing directory."""
+    if not config.state.dir:
+        return {"configured": False}
+    store = StateStore(config.state.dir, config.state.forbidden_roots)
+    store.add_forbidden_roots(data_paths)
+    problems = store.problems()
+    block = {"configured": True, "exists": store.exists(), "problems": problems,
+             "directory_ok": not problems, "lock_available": None}
+    if store.exists() and not problems:
+        block["lock_available"] = store.lock_available()
+    return block
 
 
 def run_preflight(config, runner, allowlist, probe_mqsc=False):
@@ -167,6 +182,7 @@ def run_preflight(config, runner, allowlist, probe_mqsc=False):
         "queue_managers_excluded": env.excluded,
         "checks": checks,
         "system_error_dirs": readiness,
+        "state": _state_block(config, data_paths),
         "issues": issues,
         "result": "nothing_usable" if nothing else ("limited" if limited else "ready"),
     }

@@ -16,8 +16,14 @@ def _current_user():
         return None
 
 
-def build_snapshot(run_id, started, finished, environment, per_qm, run_findings, audit, mode="collect"):
-    """per_qm: list of (QueueManagerRef, QmgrStateFact, Finding)."""
+def build_snapshot(run_id, started, finished, environment, per_qm, run_findings, audit, mode="collect",
+                   extras=None):
+    """per_qm: list of (QueueManagerRef, QmgrStateFact, Finding).
+
+    extras (additive, 0.2.0.dev0): optional dict with host / modules / timings / state. Every
+    Phase 1 key is unchanged; schema_version stays 1.
+    """
+    extras = extras or {}
     all_findings = list(run_findings)
     qms = []
     for ref, fact, finding in per_qm:
@@ -59,4 +65,10 @@ def build_snapshot(run_id, started, finished, environment, per_qm, run_findings,
         "queue_managers": qms,
         "findings": [f.to_dict() for f in run_findings],
         "commands": audit.records,
+        # --- additive keys (0.2.0.dev0): consumers must ignore keys they do not know ---
+        "host": extras.get("host", {}),
+        "modules": extras.get("modules", {}),
+        "timings": extras.get("timings", {}),
+        "file_access": audit.file_records,
+        "state": extras.get("state", {"configured": False}),
     }

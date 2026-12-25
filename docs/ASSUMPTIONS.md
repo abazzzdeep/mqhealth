@@ -37,3 +37,9 @@ Everything below this line has NOT been verified on a live system unless listed 
 - Queue managers are checked sequentially (no parallelism yet).
 - No snapshot retention/cleanup yet.
 - `pip install .` packaging is untested; use the `.pyz` or `PYTHONPATH`.
+
+
+## M0 additions - evidence status (0.2.0.dev0)
+LIVE (seen by the developer): `runmqsc` single-command `DISPLAY QMSTATUS` output with trailer; `DISPLAY LSSTATUS(<missing>)` -> AMQ8147E + trailer (pasted inline, no "1 :" echo prefix, reported rc=10).
+USER-REPORTED, fixtures NOT yet reviewed (m0_capture.txt / m0_listener_nomatch.txt were not received): AMQ8420I (no channel status, rc=10), AMQ8405I/AMQ8426I (syntax errors), AMQ8146E with rc=20 (queue manager unavailable), per-command isolation in multi-command sessions.
+UNVERIFIED: wording of other trailer variants; whether the "N :" echo prefix is always present; output of an empty wildcard `DISPLAY LSSTATUS(*)`; `flock` behaviour on network filesystems; Python 3.6 runtime.
