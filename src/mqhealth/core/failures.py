@@ -44,7 +44,8 @@ def classify_failure(result, allowlist=None):
     if _PERMISSION_RE.search(text):
         return Reason.PERMISSION_DENIED, detail
     # AMQ8146E = queue manager not available (reported with rc=20 by runmqsc against a stopped
-    # queue manager; message id and rc supplied from your capture, fixture review pending).
+    # queue manager; LIVE on MQ 9.4.0.17. The capture merged stderr into stdout, so which stream
+    # carries the message is not established; both are searched).
     if result.tool == "runmqsc" and "AMQ8146E" in text:
         return Reason.QMGR_NOT_AVAILABLE, detail
     return Reason.COMMAND_FAILED, detail

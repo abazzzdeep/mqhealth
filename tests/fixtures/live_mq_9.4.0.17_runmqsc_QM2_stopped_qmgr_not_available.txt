@@ -1,0 +1,5 @@
+5724-H72 (C) Copyright IBM Corp. 1994, 2025.
+Starting MQSC for queue manager QM2.
+AMQ8146E: IBM MQ queue manager not available.
+
+No MQSC commands read.

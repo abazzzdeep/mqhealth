@@ -1,0 +1,12 @@
+5724-H72 (C) Copyright IBM Corp. 1994, 2025.
+Starting MQSC for queue manager QM1.
+
+
+     1 : DISPLAY LISTENER(*)
+AMQ8630I: Display listener information details.
+   LISTENER(SYSTEM.DEFAULT.LISTENER.TCP)
+AMQ8630I: Display listener information details.
+   LISTENER(SYSTEM.LISTENER.TCP.1)      
+One MQSC command read.
+No commands have a syntax error.
+All valid MQSC commands were processed.

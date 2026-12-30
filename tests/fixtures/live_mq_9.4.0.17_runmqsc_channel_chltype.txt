@@ -1,0 +1,34 @@
+5724-H72 (C) Copyright IBM Corp. 1994, 2025.
+Starting MQSC for queue manager QM1.
+
+
+     1 : DISPLAY CHANNEL(*) CHLTYPE
+AMQ8414I: Display Channel details.
+   CHANNEL(DEV.ADMIN.SVRCONN)              CHLTYPE(SVRCONN)
+AMQ8414I: Display Channel details.
+   CHANNEL(DEV.APP.SVRCONN)                CHLTYPE(SVRCONN)
+AMQ8414I: Display Channel details.
+   CHANNEL(SYSTEM.AUTO.RECEIVER)           CHLTYPE(RCVR)
+AMQ8414I: Display Channel details.
+   CHANNEL(SYSTEM.AUTO.SVRCONN)            CHLTYPE(SVRCONN)
+AMQ8414I: Display Channel details.
+   CHANNEL(SYSTEM.DEF.AMQP)                CHLTYPE(AMQP)
+AMQ8414I: Display Channel details.
+   CHANNEL(SYSTEM.DEF.CLUSRCVR)            CHLTYPE(CLUSRCVR)
+AMQ8414I: Display Channel details.
+   CHANNEL(SYSTEM.DEF.CLUSSDR)             CHLTYPE(CLUSSDR)
+AMQ8414I: Display Channel details.
+   CHANNEL(SYSTEM.DEF.RECEIVER)            CHLTYPE(RCVR)
+AMQ8414I: Display Channel details.
+   CHANNEL(SYSTEM.DEF.REQUESTER)           CHLTYPE(RQSTR)
+AMQ8414I: Display Channel details.
+   CHANNEL(SYSTEM.DEF.SENDER)              CHLTYPE(SDR)
+AMQ8414I: Display Channel details.
+   CHANNEL(SYSTEM.DEF.SERVER)              CHLTYPE(SVR)
+AMQ8414I: Display Channel details.
+   CHANNEL(SYSTEM.DEF.SVRCONN)             CHLTYPE(SVRCONN)
+AMQ8414I: Display Channel details.
+   CHANNEL(SYSTEM.DEF.CLNTCONN)            CHLTYPE(CLNTCONN)
+One MQSC command read.
+No commands have a syntax error.
+All valid MQSC commands were processed.

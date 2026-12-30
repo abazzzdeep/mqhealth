@@ -1,0 +1,74 @@
+{
+  "live_mq_9.4.0.17_runmqsc_QM2_stopped_qmgr_not_available.txt": {
+    "commands": "DISPLAY QMSTATUS",
+    "queue_manager": "QM2",
+    "rc": 20,
+    "stderr_merged_into_stdout": true
+  },
+  "live_mq_9.4.0.17_runmqsc_channel_chltype.txt": {
+    "commands": "DISPLAY CHANNEL(*) CHLTYPE",
+    "queue_manager": "QM1",
+    "rc": 0,
+    "stderr_merged_into_stdout": true
+  },
+  "live_mq_9.4.0.17_runmqsc_chstatus_none.txt": {
+    "commands": "DISPLAY CHSTATUS(*)",
+    "queue_manager": "QM1",
+    "rc": 10,
+    "stderr_merged_into_stdout": true
+  },
+  "live_mq_9.4.0.17_runmqsc_display_qmstatus.txt": {
+    "commands": "DISPLAY QMSTATUS",
+    "queue_manager": "QM1",
+    "rc": 0,
+    "stderr_merged_into_stdout": true
+  },
+  "live_mq_9.4.0.17_runmqsc_listener_all.txt": {
+    "commands": "DISPLAY LISTENER(*)",
+    "queue_manager": "QM1",
+    "rc": 0,
+    "stderr_merged_into_stdout": true
+  },
+  "live_mq_9.4.0.17_runmqsc_lsstatus_not_found_full.txt": {
+    "commands": "DISPLAY LSSTATUS(NO.SUCH.LISTENER)",
+    "queue_manager": "QM1",
+    "rc": 10,
+    "stderr_merged_into_stdout": true
+  },
+  "live_mq_9.4.0.17_runmqsc_lsstatus_running.txt": {
+    "commands": "DISPLAY LSSTATUS(*)",
+    "queue_manager": "QM1",
+    "rc": 0,
+    "stderr_merged_into_stdout": true
+  },
+  "live_mq_9.4.0.17_runmqsc_multi_qmstatus_defclxq.txt": {
+    "commands": "DISPLAY QMSTATUS DISPLAY QMGR QMNAME DEFCLXQ",
+    "queue_manager": "QM1",
+    "rc": 0,
+    "stderr_merged_into_stdout": true
+  },
+  "live_mq_9.4.0.17_runmqsc_multi_with_not_found.txt": {
+    "commands": "DISPLAY QMSTATUS DISPLAY QLOCAL(NO.SUCH.QUEUE) DISPLAY QMGR QMNAME",
+    "queue_manager": "QM1",
+    "rc": 10,
+    "stderr_merged_into_stdout": true
+  },
+  "live_mq_9.4.0.17_runmqsc_qlocal_all.txt": {
+    "commands": "DISPLAY QLOCAL(*) CURDEPTH MAXDEPTH USAGE",
+    "queue_manager": "QM1",
+    "rc": 0,
+    "stderr_merged_into_stdout": true
+  },
+  "live_mq_9.4.0.17_runmqsc_qlocal_not_found.txt": {
+    "commands": "DISPLAY QLOCAL(NO.SUCH.QUEUE)",
+    "queue_manager": "QM1",
+    "rc": 10,
+    "stderr_merged_into_stdout": true
+  },
+  "live_mq_9.4.0.17_runmqsc_syntax_error.txt": {
+    "commands": "DISPLAY NOSUCHOBJECT",
+    "queue_manager": "QM1",
+    "rc": 10,
+    "stderr_merged_into_stdout": true
+  }
+}

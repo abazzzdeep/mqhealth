@@ -5,9 +5,9 @@ Evidence base (be explicit about what is proven):
     indexed command echo, an AMQ8705I object block, three trailer lines) and a single
     ``DISPLAY LSSTATUS(<missing>)`` reply (AMQ8147E plus trailer, supplied inline; echo line
     without an index in that paste).
-  * USER-REPORTED, fixtures not yet reviewed: message-id meanings in MESSAGE_CLASSES, runmqsc exit
-    codes 10 and 20, multi-command behaviour. Those rows are marked and must be re-validated
-    against the capture files.
+  * LIVE (2026-12-29 capture, tests/fixtures/live_mq_9.4.0.17_runmqsc_*.txt): every message id in
+    MESSAGE_CLASSES, runmqsc exit codes 0/10/20, multi-command sessions (per-command isolation),
+    a 50-queue listing with wrapped attribute lines, the stopped-queue-manager reply (rc=20).
   * NOT VERIFIED: the wording of plural/other trailer variants, and what an empty wildcard
     ``DISPLAY LSSTATUS(*)`` prints. Nothing here invents them; unknown shapes make the response
     incomplete or UNPARSED, which callers must treat as failure (UNKNOWN), never as success.
@@ -36,8 +36,8 @@ class CommandStatus(str, Enum):
     UNPARSED = "UNPARSED"                        # block with no recognisable content: never success
 
 
-# message id -> status. Provenance: USER-REPORTED from the 9.4.0.17 capture; AMQ8147E is also
-# LIVE-seen in the inline listener paste. Re-validate against m0_capture.txt when it is available.
+# message id -> status. Provenance: LIVE, verified against real MQ 9.4.0.17 captures
+# (m0_capture.txt, 2026-12-29): AMQ8147E, AMQ8420I, AMQ8405I+AMQ8426I, AMQ8146E.
 MESSAGE_CLASSES = {
     "AMQ8147E": CommandStatus.NOT_FOUND,
     "AMQ8420I": CommandStatus.NO_MATCH,

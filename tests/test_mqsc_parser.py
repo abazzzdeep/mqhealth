@@ -1,8 +1,9 @@
 """MQSC response parser tests.
 
-LIVE   = fixtures from real IBM MQ 9.4.0.17 (QMSTATUS full output; LSSTATUS not-found as pasted).
+LIVE   = fixtures captured verbatim from a real IBM MQ 9.4.0.17 Developer LTS container (see
+         tests/fixtures/live_mq_9.4.0.17_runmqsc_capture_meta.json for the command and exit code of each).
 SYNTH  = hand-made strings that test the tokenizer/structure only; they are NOT claims about MQ output.
-PENDING = cases that need the m0_capture.txt file (not received); skipped, never invented.
+UNVERIFIED = cases for which nothing was captured; skipped, never invented.
 """
 import os
 import unittest
@@ -65,7 +66,7 @@ class LiveParsingTests(unittest.TestCase):
 
 
 class MessageClassTableTests(unittest.TestCase):
-    """The id table is USER-REPORTED from the capture; these tests pin the table, not MQ output."""
+    """The id table is now backed by LIVE captures (LiveCaptureTests); these tests pin the table itself."""
 
     def test_table_matches_the_reported_distinctions(self):
         self.assertEqual(MESSAGE_CLASSES["AMQ8147E"], CommandStatus.NOT_FOUND)
@@ -140,16 +141,169 @@ class ExecuteMqscTests(FakeMQTestCase):
             self.go({"stdout": QMSTATUS}, ["DISPLAY CONN(*)"])
 
 
-@unittest.skip("PENDING: needs m0_capture.txt (not received) - multi-command session with one failing command")
-class PendingMultiCommandTests(unittest.TestCase):
-    def test_per_command_isolation_in_a_real_multi_command_session(self):
-        pass
+def live(name):
+    return read("live_mq_9.4.0.17_runmqsc_%s.txt" % name)
 
 
-@unittest.skip("PENDING: needs m0_capture.txt - AMQ8420I no-status reply, AMQ8405I/AMQ8426I syntax errors, AMQ8146E rc=20, long QLOCAL listing")
-class PendingLiveCaptureTests(unittest.TestCase):
-    def test_remaining_live_fixtures(self):
-        pass
+def meta():
+    import json
+    with open(os.path.join(HERE, "live_mq_9.4.0.17_runmqsc_capture_meta.json")) as fh:
+        return json.load(fh)
+
+
+def _sent(commands):
+    # the capture meta stores multi-command sessions joined with a space before each DISPLAY
+    parts = commands.split(" DISPLAY ")
+    return [parts[0]] + ["DISPLAY " + p for p in parts[1:]]
+
+
+class LiveCaptureTests(unittest.TestCase):
+    """LIVE: every real capture parses completely and classifies as observed."""
+
+    def parse(self, name):
+        m = meta()["live_mq_9.4.0.17_runmqsc_%s.txt" % name]
+        return parse_runmqsc_output(live(name), _sent(m["commands"])), m
+
+    def test_every_capture_with_a_full_trailer_is_complete(self):
+        for fn, m in sorted(meta().items()):
+            if "QM2_stopped" in fn:
+                continue
+            with open(os.path.join(HERE, fn)) as fh:
+                r = parse_runmqsc_output(fh.read(), _sent(m["commands"]))
+            self.assertTrue(r.complete, (fn, r.problems))
+
+    def test_multi_command_session_with_defclxq(self):
+        r, _ = self.parse("multi_qmstatus_defclxq")
+        self.assertEqual(r.commands_read, 2)
+        self.assertEqual([c.status for c in r.commands], [CommandStatus.OBJECTS] * 2)
+        self.assertEqual(r.commands[1].message_ids, ["AMQ8408I"])
+        self.assertEqual(r.commands[1].objects, [{"QMNAME": "QM1", "DEFCLXQ": "SCTQ"}])
+
+    def test_multi_command_isolation_one_not_found_does_not_affect_the_others(self):
+        r, m = self.parse("multi_with_not_found")
+        self.assertEqual(m["rc"], 10)
+        self.assertEqual([c.status for c in r.commands],
+                         [CommandStatus.OBJECTS, CommandStatus.NOT_FOUND, CommandStatus.OBJECTS])
+        self.assertEqual([c.index for c in r.commands], [1, 2, 3])
+        self.assertEqual(r.commands[0].objects[0]["STATUS"], "RUNNING")
+        self.assertEqual(r.commands[2].objects, [{"QMNAME": "QM1"}])
+
+    def test_full_queue_listing_including_wrapped_lines(self):
+        r, _ = self.parse("qlocal_all")
+        objs = r.commands[0].objects
+        self.assertEqual(len(objs), live("qlocal_all").count("AMQ8409I"))
+        self.assertEqual(len(objs), 50)
+        self.assertEqual({tuple(sorted(o)) for o in objs}, {("CURDEPTH", "MAXDEPTH", "QUEUE", "TYPE", "USAGE")})
+        self.assertEqual(len({o["QUEUE"] for o in objs}), 50)
+        by = {o["QUEUE"]: o for o in objs}
+        # attributes that MQ wrapped onto following lines are still attached to the right queue
+        self.assertEqual(by["SYSTEM.ADMIN.TRACE.ACTIVITY.QUEUE"]["MAXDEPTH"], "3000")
+        self.assertEqual(by["SYSTEM.BROKER.INTER.BROKER.COMMUNICATIONS"]["CURDEPTH"], "0")
+        self.assertEqual(by["SYSTEM.CLUSTER.REPOSITORY.QUEUE"]["CURDEPTH"], "2")
+        self.assertEqual(by["SYSTEM.CLUSTER.TRANSMIT.QUEUE"]["USAGE"], "XMITQ")
+        self.assertEqual(by["SYSTEM.AUTH.DATA.QUEUE"]["CURDEPTH"], "110")
+        self.assertEqual(by["SYSTEM.AUTH.DATA.QUEUE"]["MAXDEPTH"], "999999999")
+        self.assertFalse([m for m in r.commands[0].messages if m.duplicate_keys or m.unparsed_fragments])
+
+    def test_named_queue_not_found(self):
+        r, m = self.parse("qlocal_not_found")
+        self.assertEqual((m["rc"], r.commands[0].status, r.commands[0].message_ids),
+                         (10, CommandStatus.NOT_FOUND, ["AMQ8147E"]))
+
+    def test_no_channel_status_is_no_match_not_not_found(self):
+        r, m = self.parse("chstatus_none")
+        self.assertEqual((m["rc"], r.commands[0].status, r.commands[0].message_ids),
+                         (10, CommandStatus.NO_MATCH, ["AMQ8420I"]))
+        self.assertEqual(r.commands[0].objects, [])
+
+    def test_channel_definitions(self):
+        r, _ = self.parse("channel_chltype")
+        objs = r.commands[0].objects
+        self.assertEqual(len(objs), 13)
+        self.assertEqual({o["CHANNEL"]: o["CHLTYPE"] for o in objs}["DEV.APP.SVRCONN"], "SVRCONN")
+
+    def test_listener_status_and_definitions(self):
+        r, _ = self.parse("lsstatus_running")
+        self.assertEqual(r.commands[0].objects,
+                         [{"LISTENER": "SYSTEM.LISTENER.TCP.1", "STATUS": "RUNNING", "PID": "932"}])
+        r, _ = self.parse("listener_all")
+        self.assertEqual([o["LISTENER"] for o in r.commands[0].objects],
+                         ["SYSTEM.DEFAULT.LISTENER.TCP", "SYSTEM.LISTENER.TCP.1"])
+
+    def test_listener_not_found_full_capture_has_header_and_echo(self):
+        r, m = self.parse("lsstatus_not_found_full")
+        self.assertEqual((m["rc"], r.queue_manager, r.commands[0].index), (10, "QM1", 1))
+        self.assertEqual(r.commands[0].status, CommandStatus.NOT_FOUND)
+
+    def test_syntax_error_is_classified_and_never_success(self):
+        r, m = self.parse("syntax_error")
+        c = r.commands[0]
+        self.assertEqual((m["rc"], c.status, c.message_ids), (10, CommandStatus.SYNTAX_ERROR, ["AMQ8405I", "AMQ8426I"]))
+        self.assertEqual(c.objects, [])          # the list of valid commands is not mistaken for objects
+        self.assertIn("syntax error", r.trailer["syntax"])
+
+    def test_stopped_queue_manager_is_never_complete_and_never_ok(self):
+        text = live("QM2_stopped_qmgr_not_available")
+        r = parse_runmqsc_output(text, ["DISPLAY QMSTATUS"])
+        self.assertFalse(r.complete)
+        self.assertEqual((r.queue_manager, r.commands_read), ("QM2", 0))
+        self.assertEqual([c.status for c in r.commands], [CommandStatus.QMGR_NOT_AVAILABLE])
+        self.assertEqual(meta()["live_mq_9.4.0.17_runmqsc_QM2_stopped_qmgr_not_available.txt"]["rc"], 20)
+
+    def test_prefix_property_on_real_captures(self):
+        # no cut-off copy of a real capture may ever be reported complete
+        for name in ("multi_with_not_found", "syntax_error", "chstatus_none", "lsstatus_running"):
+            m = meta()["live_mq_9.4.0.17_runmqsc_%s.txt" % name]
+            body, sent = live(name).rstrip(), _sent(m["commands"])
+            for cut in range(len(body)):
+                self.assertFalse(parse_runmqsc_output(body[:cut], sent).complete, (name, cut))
+            self.assertTrue(parse_runmqsc_output(body, sent).complete)
+        body, sent = live("qlocal_all").rstrip(), ["DISPLAY QLOCAL(*) CURDEPTH MAXDEPTH USAGE"]
+        for cut in list(range(0, len(body), 13)) + list(range(len(body) - 200, len(body))):
+            self.assertFalse(parse_runmqsc_output(body[:cut], sent).complete, cut)
+        self.assertTrue(parse_runmqsc_output(body, sent).complete)
+
+
+class LiveExecuteMqscTests(FakeMQTestCase):
+    """LIVE text fed through the real runner (fake runmqsc script that replays the capture)."""
+
+    def go(self, name, rc):
+        m = meta()["live_mq_9.4.0.17_runmqsc_%s.txt" % name]
+        path = self.fake.installation("I", {"runmqsc *": {"stdout": live(name), "exit": rc, "read_stdin": True}})
+        cfg = make_config(self.tmp, bootstrap=[path])
+        runner, allow, _ = make_runner(cfg)
+        return execute_mqsc(runner, allow, QueueManagerRef("QM1", inst_path=path), _sent(m["commands"]), "t")
+
+    def test_rc10_not_found_no_match_and_syntax_error_are_per_command_not_session_failures(self):
+        for name, status in (("qlocal_not_found", CommandStatus.NOT_FOUND), ("chstatus_none", CommandStatus.NO_MATCH)):
+            ex = self.go(name, 10)
+            self.assertIsNone(ex.failure, name)
+            self.assertEqual(ex.response.commands[0].status, status)
+
+    def test_the_command_that_produced_the_syntax_error_capture_can_never_be_sent_by_mqhealth(self):
+        # the capture used DISPLAY NOSUCHOBJECT; the object whitelist rejects it before any process starts,
+        # so this reply cannot occur in production unless a future collector sends a malformed command
+        from mqhealth.core.errors import CommandNotAllowed
+        with self.assertRaises(CommandNotAllowed):
+            self.go("syntax_error", 10)
+
+    def test_rc10_multi_command_keeps_the_good_results(self):
+        ex = self.go("multi_with_not_found", 10)
+        self.assertIsNone(ex.failure)
+        self.assertEqual([c.status for c in ex.response.commands],
+                         [CommandStatus.OBJECTS, CommandStatus.NOT_FOUND, CommandStatus.OBJECTS])
+
+    def test_rc20_stopped_queue_manager_is_a_failure_with_the_specific_reason(self):
+        ex = self.go("QM2_stopped_qmgr_not_available", 20)
+        self.assertIsNotNone(ex.failure)
+        self.assertEqual(ex.failure[0], Reason.QMGR_NOT_AVAILABLE)
+        self.assertIsNone(ex.response)
+
+    def test_rc0_with_the_stopped_text_would_still_not_be_success(self):
+        # SYNTH exit code (MQ really returned 20): proves the parser alone never reports it as OK
+        ex = self.go("QM2_stopped_qmgr_not_available", 0)
+        self.assertIsNotNone(ex.failure)
+        self.assertEqual(ex.failure[0], Reason.INCOMPLETE_OUTPUT)
 
 
 @unittest.skip("UNVERIFIED: an empty wildcard DISPLAY LSSTATUS(*) reply has not been captured; its id/text must not be invented")

@@ -156,8 +156,8 @@ def default_policies():
         "dspmqver": ToolPolicy("dspmqver", _validate_dspmqver, (0,)),
         # runmqsc: 0 = all commands processed; 10 = completed but at least one MQSC command
         # failed (e.g. object not found) - the output is still parsed per command. Other codes
-        # (e.g. 20 for an unavailable queue manager) are failures. Codes supplied from your
-        # 9.4.0.17 capture; fixture review pending.
+        # (e.g. 20 for an unavailable queue manager) are failures. LIVE: codes 0, 10 and 20 were
+        # seen on MQ 9.4.0.17 (see tests/fixtures/live_mq_9.4.0.17_runmqsc_capture_meta.json).
         "runmqsc": ToolPolicy("runmqsc", _validate_runmqsc, (0, 10)),
         "df": ToolPolicy("df", _validate_df, (0,)),
     }

@@ -1,0 +1,11 @@
+5724-H72 (C) Copyright IBM Corp. 1994, 2025.
+Starting MQSC for queue manager QM1.
+
+
+     1 : DISPLAY LSSTATUS(*)
+AMQ8631I: Display listener status details.
+   LISTENER(SYSTEM.LISTENER.TCP.1)         STATUS(RUNNING)
+   PID(932)                             
+One MQSC command read.
+No commands have a syntax error.
+All valid MQSC commands were processed.

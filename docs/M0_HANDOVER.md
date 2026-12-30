@@ -1,20 +1,19 @@
 # mqhealth M0 (Phase 2 foundation) - handover for review
 
 Version `0.2.0.dev0`. Baseline `v0.1.0` (tag `phase1-v0.1.0`) is untouched and immutable.
-**M0 is implemented but NOT closed.** Two acceptance items are open: A6 (full live parser evidence) and A18 (your live smoke test).
+**M0 is ready for your acceptance.** A6 and A18 are both closed with live evidence (2026-12-29). Tag `v0.2.0-dev0` only when you accept; nothing has been tagged. Nothing from M1 onward was started.
 Nothing from M1 onward was started.
 
 Evidence labels: **LIVE** = real IBM MQ 9.4.0.17 output; **UNIT** = tested with fakes/real files/real subprocesses;
 **SYNTH** = hand-made strings, not claims about MQ output; **USER-REPORTED** = from your messages, fixture file not seen by me;
 **UNVERIFIED** = not proven.
 
-## 1. Evidence gap you must resolve first
-`m0_capture.txt` and `m0_listener_nomatch.txt` were not received (the uploads folder held only two earlier screenshots).
-Only the inline `DISPLAY LSSTATUS(NO.SUCH.LISTENER)` text was visible. So:
-- LIVE fixtures in the parser tests: full `DISPLAY QMSTATUS` output; the listener not-found text as pasted (it has no `1 :` echo prefix and no header; the parser accepts both forms).
-- USER-REPORTED, built into the code as a table but not yet proven against fixtures: AMQ8420I (no channel status, rc=10), AMQ8405I / AMQ8426I (syntax errors), AMQ8146E with rc=20, per-command isolation in multi-command sessions.
-- Three tests are **skipped on purpose** (never invented): the multi-command session, the remaining live captures, and the empty wildcard `DISPLAY LSSTATUS(*)` (UNVERIFIED: no id or text assumed).
-Please re-attach (or paste) the two files. I will add them as `live_mq_9.4.0.17_*` fixtures, replace the skipped tests, and correct the id table if the real output differs.
+## 1. Live evidence received and reviewed (2026-12-29)
+`m0_capture.txt` and `m0_listener_nomatch.txt` were read and added as 12 `live_mq_9.4.0.17_runmqsc_*` fixtures (plus a meta file with the commands and exit code of each).
+- **Confirmed LIVE, parser needed no change:** AMQ8147E not found (rc=10); AMQ8420I no channel status (rc=10); AMQ8405I + AMQ8426I syntax error (rc=10, trailer "One command has a syntax error."); AMQ8146E on a stopped queue manager (rc=20, output ends "No MQSC commands read." with no syntax/processed lines, so it is never "complete"); a three-command session with one failing command (rc=10, other results intact); a 50-queue listing including queues whose attributes MQ wrapped onto following lines; `DEFCLXQ(SCTQ)`; channel, listener and listener-status listings.
+- Only comments, tests and fixtures changed in response; the `MESSAGE_CLASSES` table is unchanged.
+- **Limits of that evidence:** the capture merged stderr into stdout (`2>&1`), so which stream carries AMQ8146E is not established (the code searches both). The command that produced the syntax-error capture (`DISPLAY NOSUCHOBJECT`) is rejected by the object whitelist, so mqhealth itself can never trigger that reply.
+- **Still UNVERIFIED, skipped on purpose:** the reply to an empty wildcard `DISPLAY LSSTATUS(*)` (never captured; no id or text assumed).
 
 ## 2. What changed (all inside the approved list)
 | Area | Change |
@@ -34,7 +33,7 @@ Note: the exit code 75 comes from the new `LockHeld` exception, so `cli.py` chan
 
 ## 3. Test results
 - Original Phase 1 suite: **87 tests, all passing, test files byte-identical to the baseline** (UNIT; Phase 1 results LIVE/UNIT as in `PHASE1_HANDOVER.md`).
-- Full suite: **161 tests: 158 pass, 3 skipped (PENDING/UNVERIFIED, listed above)**. 71 new tests pass.
+- Full suite: **176 tests: 175 pass, 1 skipped (UNVERIFIED empty wildcard `LSSTATUS(*)`)**. 89 tests are new in Phase 2 (176 minus the 87 originals). Run: `PYTHONPATH=src python3 -m unittest discover -s tests -t .`
 - `scripts/check_frozen_scope.py`: scope OK, only approved files differ from the v0.1.0 baseline.
 - Python 3.6 syntax check of source, scripts and tests: 0 problems (syntax only; no run on 3.6). Run on Python 3.12 only (sandbox).
 
@@ -45,9 +44,9 @@ Note: the exit code 75 comes from the new `LockHeld` exception, so `cli.py` chan
 | A2 | Frozen-scope guard | PASS | script output |
 | A3 | Allowlist positives/negatives incl. nothing executes when rejected | PASS | UNIT |
 | A4 | Output limits, runaway producer killed, caps, truncation never ok | PASS | UNIT (real subprocesses) |
-| A5 | New failure reasons mapped, old mappings unchanged | PASS | UNIT (the AMQ8146E case uses SYNTH message text; id and rc are USER-REPORTED) |
-| A6 | Parser built from live captures (single, multi, no-match, not-found, syntax, stopped QM, long listing) | **OPEN / PARTIAL** | 2 LIVE fixtures done; rest USER-REPORTED, files not received |
-| A7 | Completeness property: every strict prefix of a live fixture is incomplete | PASS for the 2 LIVE fixtures only | UNIT |
+| A5 | New failure reasons mapped, old mappings unchanged | PASS | UNIT, plus LIVE replay of the real rc=20 capture through the runner |
+| A6 | Parser built from live captures (single, multi, no-match, not-found, syntax, stopped QM, long listing) | **PASS** | LIVE fixtures (12) + UNIT; empty wildcard LSSTATUS stays UNVERIFIED |
+| A7 | Completeness property: every strict prefix of a live fixture is incomplete | PASS (every cut point of 4 live fixtures; for the 50-queue listing every 13th cut point plus the last 200) | UNIT on LIVE text |
 | A8 | Tokenizer edge cases | PASS | SYNTH |
 | A9 | State directory safety, atomic write crash test, checksum, size cap, sensitive keys | PASS | UNIT |
 | A10 | Lock: second process exits 75; freed after normal exit and SIGKILL | PASS | UNIT (subprocesses) |
@@ -58,36 +57,29 @@ Note: the exit code 75 comes from the new `LockHeld` exception, so `cli.py` chan
 | A15 | CLI/e2e unchanged for Phase 1 scenarios, exit 75, preflight state block | PASS | UNIT |
 | A16 | Packaging excludes devtools/tests; app never references devtools | PASS | UNIT |
 | A17 | Python 3.6 syntax check | PASS (syntax only) | ast |
-| A18 | LIVE smoke in your container | **OPEN** | needs you (section 6) |
+| A18 | LIVE smoke in your container | **PASS** | LIVE: state configured, QM1 OK / QM2 CRITICAL exit 2 (before and after a killed lock holder), contended run exit 75 with snapshot count unchanged, 0700 dir / 0600 lock, new snapshot keys, nothing written under the MQ data path |
 | A19 | Changelog, version, new manifest | PASS | `docs/manifests/MANIFEST_0.2.0.dev0.sha256` |
 | A20 | This handover | PASS | - |
 
 ## 5. Known limitations and unverified behaviour
-1. Trailer wording for plural/other cases, the `1 :` echo prefix being always present, and the empty wildcard `LSSTATUS(*)` reply are UNVERIFIED. The parser fails safe: unknown shapes make a response incomplete (UNKNOWN), never success.
-2. `runmqsc` exit codes 10 and 20 and the message-id meanings are USER-REPORTED until the capture files are reviewed. Treating rc 10 as "parse per command" slightly changes Phase 1 preflight in one edge case: a probe returning rc 10 now reports "unknown" (no queue manager status in output) instead of "failed".
+1. Trailer wording for plural/other cases (more than one failed or erroneous command), the `1 :` echo prefix being always present, and the empty wildcard `LSSTATUS(*)` reply are UNVERIFIED. The parser fails safe: unknown shapes make a response incomplete (UNKNOWN), never success.
+2. `runmqsc` exit codes 0, 10 and 20 and the message-id meanings are now LIVE (MQ 9.4.0.17 only). Treating rc 10 as "parse per command" slightly changes Phase 1 preflight in one edge case: a probe returning rc 10 now reports "unknown" (no queue manager status in output) instead of "failed".
 3. `flock` is unreliable on network filesystems; keep the state directory on local disk.
 4. A file read blocked on a hung network mount cannot be killed; the gateway abandons it and reports TIMEOUT.
 5. The bounded reader uses POSIX `selectors`; it was tested on Linux (Python 3.12 only).
 6. No module uses state or the file gateway yet; they are exercised by unit tests only.
 7. Restricted-account behaviour, Python 3.6 runtime, multiple installations and the other discovery items remain open, unchanged.
 
-## 6. Your live smoke test (A18) - run where you ran mqhealth before (inside the container or via your wrappers)
-Update the package (`python3 scripts/build_zipapp.py` -> `dist/mqhealth.pyz`), then use a config like your earlier test config plus a state directory on **local disk and outside the MQ data path** (not under `/mnt/mqm/data`):
+## 6. Live smoke test (A18) - PASS (MQ 9.4.0.17 container, Python 3.9.25, 2026-12-29)
+- Preflight before any run: `exists=False`, nothing created.
+- First `collect` with state configured: QM1 OK, QM2 CRITICAL ('Ended immediately'), **exit 2**.
+- State directory `drwx------`, lock file `-rw-------`.
+- Lock held by another process: preflight `lock_available=False`; `collect` prints `error: another mqhealth run holds the lock`, **exit 75**, snapshot count unchanged (1 before, 1 after).
+- After `kill -9` of the holder: normal run, exit 2 (no stale lock).
+- Snapshot keys include `host`, `modules`, `timings`, `file_access`, `state`; `state` = `{'configured': True, 'lock_acquired': True}`.
+- `find /mnt/mqm/data \( -name 'mqhealth*' -o -name 'snapshot_*' \)` printed nothing. (An earlier draft suggested `find -newer`; that was wrong because MQ's own files change constantly.)
 
-    "state": {"dir": "/tmp/mqhealth-state"}
-
-    PYZ=dist/mqhealth.pyz ; CFG=<your config>
-    python3 $PYZ --version                                   # expect: mqhealth 0.2.0.dev0
-    python3 $PYZ --config $CFG preflight --probe-mqsc        # note the 'State directory' block
-    python3 $PYZ --config $CFG collect ; echo "exit=$?"      # state dir + lock file get created
-    ls -ld /tmp/mqhealth-state ; ls -l /tmp/mqhealth-state   # expect drwx------ and -rw-------
-    # hold the lock from another process, then collect:
-    python3 -c "import sys,time; sys.path.insert(0,'$PYZ'); from mqhealth.core.state import StateStore; s=StateStore('/tmp/mqhealth-state'); s.prepare(); s.acquire_lock('holder'); print('locked',flush=True); time.sleep(120)" &
-    sleep 1 ; python3 $PYZ --config $CFG collect ; echo "exit=$?"   # expect exit=75 and no new snapshot
-    kill -9 %1 ; sleep 1 ; python3 $PYZ --config $CFG collect ; echo "exit=$?"   # lock freed: normal exit code
-    python3 $PYZ --config $CFG collect --stdout | python3 -c "import sys,json; d=json.load(sys.stdin); print(sorted(d)); print(d['modules'], d['timings'], d['state'])"
-
-Also confirm nothing was written under the MQ data path by these runs (for example `find /mnt/mqm/data -newer /tmp/mqhealth-state -type f | head`).
+**Finding S1 (explained, no code change):** an earlier run with a new config failed with `AMQ6300E ... '/IBM' ... EACCES` and mqhealth correctly reported UNKNOWN (exit 3). The differential test showed MQ needs either a writable `HOME` or `MQ_OVERRIDE_DATA_PATH` in this container; the default pass-through list has neither usable. Full evidence and deployment guidance: `docs/ASSUMPTIONS.md`, section S1. For containerised MQ add `MQ_OVERRIDE_DATA_PATH` to `mq.env_passthrough`. Untested: a standard (non-container) host install.
 
 ## 7. Release handling
 - Verify: `sha256sum -c docs/manifests/MANIFEST_0.2.0.dev0.sha256` and `python3 scripts/check_frozen_scope.py`.

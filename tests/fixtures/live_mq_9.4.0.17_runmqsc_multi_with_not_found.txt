@@ -1,0 +1,16 @@
+5724-H72 (C) Copyright IBM Corp. 1994, 2025.
+Starting MQSC for queue manager QM1.
+
+
+     1 : DISPLAY QMSTATUS
+AMQ8705I: Display Queue Manager Status Details.
+   QMNAME(QM1)                             TYPE(QMGR)
+   STATUS(RUNNING)                      
+     2 : DISPLAY QLOCAL(NO.SUCH.QUEUE)
+AMQ8147E: IBM MQ object NO.SUCH.QUEUE not found.
+     3 : DISPLAY QMGR QMNAME
+AMQ8408I: Display Queue Manager details.
+   QMNAME(QM1)                          
+3 MQSC commands read.
+No commands have a syntax error.
+One valid MQSC command could not be processed.
